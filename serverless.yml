@@ -1,0 +1,52 @@
+org: marcoruiz
+service: api-ventas
+
+provider:
+  name: aws
+  runtime: python3.13
+  memorySize: 1024
+  timeout: 20
+  iam:
+    role: arn:aws:iam::339712924490:role/LabRole #cambiar por el rol que tienes en un cuenta de AWS
+
+functions:
+  listar:
+    handler: ListarVentas.lambda_handler
+    events:
+      - http:
+          path: /ventas/listar
+          method: get
+          cors: true
+          integration: lambda
+  buscar:
+    handler: BuscarVenta.lambda_handler
+    events:
+      - http:
+          path: /ventas/buscar
+          method: post
+          cors: true
+          integration: lambda
+  crear:
+    handler: CrearVenta.lambda_handler
+    events:
+      - http:
+          path: /ventas/crear
+          method: post
+          cors: true
+          integration: lambda
+  modificar:
+    handler: ModificarVenta.lambda_handler
+    events:
+      - http:
+          path: /ventas/modificar
+          method: put
+          cors: true
+          integration: lambda
+  eliminar:
+    handler: EliminarVenta.lambda_handler
+    events:
+      - http:
+          path: /ventas/eliminar
+          method: delete
+          cors: true
+          integration: lambda
