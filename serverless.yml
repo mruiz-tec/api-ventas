@@ -4,10 +4,20 @@ service: api-ventas
 provider:
   name: aws
   runtime: python3.13
-  memorySize: 1024
-  timeout: 20
+  #memorySize: 1024
+  #timeout: 20
   iam:
-    role: arn:aws:iam::339712924490:role/LabRole #cambiar por el rol que tienes en un cuenta de AWS
+    role: arn:aws:iam::759500315389:role/LabRole #cambiar por el rol que tienes en un cuenta de AWS
+
+
+plugins:
+  - serverless-python-requirements
+
+custom:
+  pythonRequirements:
+    dockerizePip: true
+
+
 
 functions:
   listar:

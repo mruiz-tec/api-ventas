@@ -1,7 +1,7 @@
 import boto3
 from pydantic import BaseModel, Field
 from typing import Literal
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 import json
 
@@ -21,6 +21,15 @@ class Venta(BaseModel):
     total: Decimal
     documento: Literal["Boleta", "Factura"]
 
+# --- Serializador seguro para JSON ---
+class CustomEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, (date, datetime)):
+            return obj.isoformat()
+        if isinstance(obj, Decimal):
+            return float(obj)
+        return super().default(obj)
+
 def lambda_handler(event, context):
     dynamodb = boto3.resource('dynamodb')
     table = dynamodb.Table('ventas')
@@ -28,23 +37,32 @@ def lambda_handler(event, context):
     items = response['Items']
     num_reg = response['Count']
 
-    # Validar y convertir cada item a instancia de Venta
     ventas_validadas = []
     errores = []
 
     for item in items:
         try:
-            # Convertir fecha y total si vienen como string
-            item['fecha'] = date.fromisoformat(item['fecha']) if isinstance(item['fecha'], str) else item['fecha']
-            item['total'] = Decimal(str(item['total'])) if not isinstance(item['total'], Decimal) else item['total']
+            if isinstance(item.get('fecha'), str):
+                item['fecha'] = date.fromisoformat(item['fecha'])
+            if not isinstance(item.get('total'), Decimal):
+                item['total'] = Decimal(str(item['total']))
             venta = Venta(**item)
             ventas_validadas.append(venta.model_dump())
         except Exception as e:
             errores.append({'item': item, 'error': str(e)})
 
+    # ✅ Serializa todo correctamente a JSON
+    body = json.dumps(
+        {
+            'num_reg': num_reg,
+            'ventas': ventas_validadas,
+            'errores': errores
+        },
+        cls=CustomEncoder
+    )
+
     return {
         'statusCode': 200,
-        'num_reg': num_reg,
-        'ventas': ventas_validadas,
-        'errores': errores  # opcional: para depurar registros mal formateados
+        'body': body,
+        'headers': {'Content-Type': 'application/json'}
     }
